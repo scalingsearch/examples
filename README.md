@@ -15,6 +15,11 @@ Nicholas Knize (O'Reilly).
 Each chapter directory is self-contained, with its own README and build
 instructions.
 
+## Contributing
+
+Contributions are welcome. Every commit needs a DCO sign-off (`git commit -s`);
+see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
