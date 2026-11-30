@@ -22,4 +22,8 @@ for mb in "${sizes[@]}"; do
   corpus="data/corpus-${mb}mb.txt"
   [ -f "$corpus" ] || ./target/release/gencorpus "$corpus" "$mb"
   ./target/release/bench "$corpus" --rebuild --runs 3
+  machine=$(sed -n 's/^- Machine: //p' "results/corpus-${mb}mb.md")
+  ./target/release/chart "results/corpus-${mb}mb.csv" \
+    --title "Query latency on a ${mb} MB corpus: inverted index vs. grep vs. ripgrep" \
+    --note "${machine}. Index timed in-process with the index loaded; grep and ripgrep timed as processes. Warm cache."
 done

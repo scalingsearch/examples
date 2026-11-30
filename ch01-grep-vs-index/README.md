@@ -41,6 +41,7 @@ cargo build --release
 ./target/release/minisearch index data/corpus.txt data/corpus.idx
 ./target/release/minisearch search data/corpus.idx data/corpus.txt "tinu mivokazu" 5
 ./target/release/bench data/corpus.txt --rebuild
+./target/release/chart results/corpus.csv      # SVG dot plot, light + dark
 cargo test --release
 ```
 
@@ -51,6 +52,11 @@ queries file (`label<TAB>query` per line) and pass it with `--queries`.
 
 Apple M3 Max, macOS, GNU grep 3.12, ripgrep 15.1.0, warm cache. Full tables are
 in [`results/`](results/).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/corpus-1gb-dark.svg">
+  <img alt="Dot plot of query latency on a log scale. The inverted index answers in 1.2 microseconds to 10.6 milliseconds depending on how many documents match; GNU grep and ripgrep take 360 milliseconds to 1.7 seconds for every query." src="results/corpus-1gb-light.svg" width="880">
+</picture>
 
 **1 GB corpus** (1,005,418 documents). Index: 313 MB, built in 13.7 s, loaded in 186 ms.
 
