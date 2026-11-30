@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (C) 2026 scalingsearch
+
+[package]
+name = "ch01-grep-vs-index"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Chapter 1: a minimal inverted-index search engine benchmarked against grep and ripgrep"
+publish = false
+
+[lib]
+name = "minisearch"
+path = "src/lib.rs"
+
+[[bin]]
+name = "minisearch"
+path = "src/bin/minisearch.rs"
+
+[[bin]]
+name = "gencorpus"
+path = "src/bin/gencorpus.rs"
+
+[[bin]]
+name = "bench"
+path = "src/bin/bench.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

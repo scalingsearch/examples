@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (C) 2026 scalingsearch
+
+target/
+data/
+*.idx
+.DS_Store
