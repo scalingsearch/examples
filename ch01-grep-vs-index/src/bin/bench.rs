@@ -161,6 +161,13 @@ fn main() {
     let grep_ver = Command::new(&o.grep).arg("--version").output().map(|o| String::from_utf8_lossy(&o.stdout).lines().next().unwrap_or("").to_string()).unwrap_or_default();
     let rg_ver = Command::new(&o.rg).arg("--version").output().map(|o| String::from_utf8_lossy(&o.stdout).lines().next().unwrap_or("").to_string()).unwrap_or_default();
 
+    let machine = Command::new("sysctl").args(["-n", "machdep.cpu.brand_string"]).output().ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .or_else(|| fs::read_to_string("/proc/cpuinfo").ok().and_then(|c| c.lines().find(|l| l.starts_with("model name")).map(|l| l.split(':').nth(1).unwrap_or("").trim().to_string())))
+        .unwrap_or_else(|| "unknown CPU".into());
+    let machine = format!("{machine}, {} {}", std::env::consts::OS, std::env::consts::ARCH);
+
     let queries: Vec<(String, String)> = fs::read_to_string(&o.queries)
         .unwrap_or_else(|e| { eprintln!("cannot read queries {}: {e}", o.queries.display()); exit(1) })
         .lines()
@@ -204,18 +211,19 @@ fn main() {
     if let Some(b) = build_secs {
         md += &format!(", build {:.2} s ({:.0} MB/s)", b, mb(corpus_bytes) / b);
     }
+    md += &format!("\n- Machine: {machine}");
     md += &format!("\n- grep: {grep_ver}\n- ripgrep: {rg_ver}\n- Median of {} runs (index: {} runs), warm cache\n\n", o.runs, o.runs.max(1) * 20);
-    md += "| Query | Matching docs | Index (ms) | grep (ms) | ripgrep (ms) | Index vs grep | Index vs rg | Counts agree |\n";
+    md += "| Query | Matching docs | Index (µs) | grep (ms) | ripgrep (ms) | Index vs grep | Index vs rg | Counts agree |\n";
     md += "|---|---:|---:|---:|---:|---:|---:|:---:|\n";
     for r in &rows {
         md += &format!(
-            "| {} `{}` | {} | {:.3} | {:.1} | {:.1} | {:.0}x | {:.0}x | {} |\n",
-            r.label, r.query, r.hits, ms(r.index), ms(r.grep), ms(r.rg),
+            "| {} `{}` | {} | {:.1} | {:.1} | {:.1} | {:.0}x | {:.0}x | {} |\n",
+            r.label, r.query, r.hits, ms(r.index) * 1e3, ms(r.grep), ms(r.rg),
             ms(r.grep) / ms(r.index).max(1e-6), ms(r.rg) / ms(r.index).max(1e-6),
             if r.agree { "yes" } else { "**NO**" }
         );
     }
-    md += &format!("\nAverage per query: index {ai:.3} ms, grep {ag:.1} ms, ripgrep {ar:.1} ms.\n");
+    md += &format!("\nAverage per query: index {:.1} µs, grep {ag:.1} ms, ripgrep {ar:.1} ms.\n", ai * 1e3);
     if let Some(b) = build_secs {
         let be = |scan: f64| (b * 1e3 + load_ms) / (scan - ai);
         md += &format!(

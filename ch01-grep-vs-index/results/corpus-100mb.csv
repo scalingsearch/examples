@@ -1,0 +1,10 @@
+label,query,matching_docs,index_ms,grep_ms,rg_ms,counts_agree
+rank-1 (most common),kaka,99962,1.0034,64.36,61.08,true
+rank-10,kade,60232,0.6111,139.34,86.50,true
+rank-100,tinu,9627,0.0960,173.91,87.59,true
+rank-1k,nupavo,1065,0.0120,109.35,90.45,true
+rank-10k,mivokazu,107,0.0014,87.93,94.47,true
+rank-100k (rare),lobatidezu,9,0.0002,74.34,102.87,true
+AND rank-10 + rank-1k,kade nupavo,725,0.1310,166.15,112.44,true
+AND rank-100 + rank-10k,tinu mivokazu,13,0.0203,193.71,96.35,true
+AND rank-1k + rank-100k,nupavo lobatidezu,0,0.0025,114.94,96.33,true
