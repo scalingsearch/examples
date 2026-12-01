@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (C) 2026 scalingsearch
+
+[package]
+name = "ch02-hnsw"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Chapter 2: an HNSW vector index benchmarked against exact brute-force search"
+publish = false
+
+[lib]
+name = "hnsw"
+path = "src/lib.rs"
+
+[[bin]]
+name = "bench"
+path = "src/bin/bench.rs"
+
+[[bin]]
+name = "chart"
+path = "src/bin/chart.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
