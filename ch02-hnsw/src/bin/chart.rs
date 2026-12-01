@@ -61,7 +61,7 @@ fn render(points: &[Point], brute: Option<f64>, t: &Theme, title: &str, note: &s
     const W: f64 = 880.0;
     const L: f64 = 84.0;
     const R: f64 = 120.0;
-    const TOP: f64 = 112.0;
+    const TOP: f64 = 128.0;
     const PH: f64 = 340.0;
     let bottom = TOP + PH;
     let h = bottom + 112.0;
@@ -131,7 +131,8 @@ fn render(points: &[Point], brute: Option<f64>, t: &Theme, title: &str, note: &s
     let _ = write!(s, r#"<text x="{:.1}" y="{:.1}" font-size="12" fill="{}" text-anchor="middle">Queries per second, single thread (log scale)</text>"#, L + (W - L - R) / 2.0, bottom + 42.0, t.text2);
     let _ = write!(s, r#"<text x="18" y="{:.1}" font-size="12" fill="{}" text-anchor="middle" transform="rotate(-90 18 {:.1})">Recall@10</text>"#, TOP + PH / 2.0, t.text2, TOP + PH / 2.0);
 
-    // Series: line, markers, end label; ef labels on the middle series.
+    // Series: line, markers, end label. ef labels go below-left of each point on
+    // the middle series: the curves fall to the right, so that corner is clear.
     let label_series = ms.len() / 2;
     for (i, m) in ms.iter().enumerate() {
         let mut pts: Vec<&Point> = points.iter().filter(|p| p.m == *m).collect();
@@ -141,7 +142,7 @@ fn render(points: &[Point], brute: Option<f64>, t: &Theme, title: &str, note: &s
         for p in &pts {
             let _ = write!(s, "<g><title>M = {m}, ef = {}: recall {:.1}%, {:.0} QPS</title>{}</g>", p.ef, p.recall * 100.0, p.qps, marker(i, x(p.qps), y(p.recall), t.series[i], t.surface));
             if i == label_series {
-                let _ = write!(s, r#"<text x="{:.1}" y="{:.1}" font-size="11" fill="{}" text-anchor="middle">ef {}</text>"#, x(p.qps), y(p.recall) + 20.0, t.text2, p.ef);
+                let _ = write!(s, r#"<text x="{:.1}" y="{:.1}" font-size="11" fill="{}" text-anchor="end">ef {}</text>"#, x(p.qps) - 9.0, y(p.recall) + 17.0, t.text2, p.ef);
             }
         }
         // The lowest-ef point is the fastest (rightmost); label the series there.
@@ -154,7 +155,7 @@ fn render(points: &[Point], brute: Option<f64>, t: &Theme, title: &str, note: &s
     if let Some(b) = brute {
         let (bx, by) = (x(b), y(1.0));
         let _ = write!(s, r#"<g><title>Brute force: recall 100%, {b:.0} QPS</title><circle cx="{bx:.1}" cy="{by:.1}" r="5.5" fill="{}" stroke="{}" stroke-width="2"/></g>"#, t.surface, t.neutral);
-        let _ = write!(s, r#"<text x="{:.1}" y="{:.1}" font-size="12" fill="{}">Brute force ({} QPS)</text>"#, bx + 11.0, by - 9.0, t.text2, fmt_qps(b));
+        let _ = write!(s, r#"<text x="{:.1}" y="{:.1}" font-size="12" fill="{}">Brute force ({} QPS)</text>"#, bx + 12.0, by + 4.0, t.text2, fmt_qps(b));
     }
 
     // Footnote, wrapped at a sentence boundary.

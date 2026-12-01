@@ -11,6 +11,7 @@ Nicholas Knize (O'Reilly).
 | Chapter | Example |
 |---|---|
 | 1. What Is a Search Engine, Really? | [`ch01-grep-vs-index`](ch01-grep-vs-index/): a minimal inverted-index engine with BM25, benchmarked against grep and ripgrep |
+| 2. Data Structures for Search | [`ch02-hnsw`](ch02-hnsw/): an HNSW vector index from scratch, benchmarked against exact brute-force search |
 
 Each chapter directory is self-contained, with its own README and build
 instructions.
