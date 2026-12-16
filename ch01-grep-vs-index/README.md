@@ -50,23 +50,23 @@ queries file (`label<TAB>query` per line) and pass it with `--queries`.
 
 ## Results
 
-Apple M3 Max, macOS, GNU grep 3.12, ripgrep 15.1.0, warm cache. Full tables are
-in [`results/`](results/).
+Apple M3 Max, macOS, GNU grep 3.12, ripgrep 16.0.0 (both native arm64 builds),
+warm cache. Full tables are in [`results/`](results/).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="results/corpus-1gb-dark.svg">
-  <img alt="Dot plot of query latency on a log scale. The inverted index answers in 1.2 microseconds to 10.6 milliseconds depending on how many documents match; GNU grep and ripgrep take 360 milliseconds to 1.7 seconds for every query." src="results/corpus-1gb-light.svg" width="880">
+  <source media="(prefers-color-scheme: dark)" srcset="results/corpus-1000mb-dark.svg">
+  <img alt="Dot plot of query latency on a log scale. The inverted index answers in 1.2 microseconds to 10.2 milliseconds depending on how many documents match; GNU grep and ripgrep take 246 milliseconds to 1.7 seconds for every query." src="results/corpus-1000mb-light.svg" width="880">
 </picture>
 
-**1 GB corpus** (1,005,418 documents). Index: 313 MB, built in 13.7 s, loaded in 186 ms.
+**1 GB corpus** (1,005,418 documents). Index: 313 MB, built in 14.0 s, loaded in 105 ms.
 
 | Query | Matching docs | Index | grep | ripgrep |
 |---|---:|---:|---:|---:|
-| most common word | 999,151 | 10.6 ms | 496 ms | 360 ms |
-| rank 100 | 97,008 | 0.98 ms | 1,629 ms | 632 ms |
-| rank 10,000 | 1,064 | 12 µs | 706 ms | 684 ms |
-| rank 100,000 (rare) | 90 | 1.2 µs | 570 ms | 734 ms |
-| AND rank 100 + rank 10,000 | 116 | 196 µs | 1,697 ms | 734 ms |
+| most common word | 999,151 | 10.2 ms | 497 ms | 246 ms |
+| rank 100 | 97,008 | 0.98 ms | 1,671 ms | 336 ms |
+| rank 10,000 | 1,064 | 12 µs | 763 ms | 395 ms |
+| rank 100,000 (rare) | 90 | 1.2 µs | 581 ms | 430 ms |
+| AND rank 100 + rank 10,000 | 116 | 194 µs | 1,724 ms | 401 ms |
 
 What to take from it:
 
@@ -74,17 +74,17 @@ What to take from it:
   matches.** grep and ripgrep read every byte for every query, so a rare word
   costs as much as a common one. The index touches only the postings for the
   query's terms, so rare-word queries finish in microseconds.
-- **The index is not free.** Building it took 13.7 s, and it takes about 31% of the
+- **The index is not free.** Building it took 14.0 s, and it takes about 31% of the
   corpus size on disk. It pays for itself after roughly 13 queries against grep
-  and 21 against ripgrep, and that break-even point barely moves as the corpus
+  and 34 against ripgrep, and that break-even point barely moves as the corpus
   grows, because both costs grow linearly with it.
 - **Common terms are the index's weak spot.** The most common word matches
-  every document, and decoding a million-entry postings list takes 10 ms.
+  every document, and decoding a million-entry postings list takes about 10 ms.
   Skip lists, block-max scoring, and better codecs (Chapters 4 and 5) exist to
   close that gap.
-- **ripgrep is a very fast scanner.** It beats GNU grep on almost every query,
-  and it still loses to the index by orders of magnitude, because no scanner can
-  skip bytes it has not yet read.
+- **ripgrep is a very fast scanner.** It beats GNU grep on every query, by up
+  to 5 times, and it still loses to the index by orders of magnitude, because no
+  scanner can skip bytes it has not yet read.
 
 ## Keeping the comparison fair
 
@@ -97,6 +97,11 @@ What to take from it:
   is timed in-process with the index already loaded, the way a search server
   runs; the one-time load cost is reported separately and included in the
   break-even figure.
+- Both scanners are native builds for the machine they run on. `bench` prefers
+  native installs (`~/.cargo/bin`, `/opt/homebrew/bin`) over `/usr/local/bin`,
+  which on Apple silicon is often an Intel build running under Rosetta
+  emulation. It records each tool's path and architecture in the results and
+  warns if a tool would run emulated.
 - Caches are warm: each tool gets an untimed run first. Multi-word queries are
   ANDs, which grep and ripgrep answer with a two-stage pipeline.
 - The corpus is synthetic so anyone can regenerate it byte for byte

@@ -38,6 +38,40 @@ struct Opts {
     out: PathBuf,
 }
 
+/// Absolute path of a command, resolving bare names through PATH.
+fn resolve(tool: &str) -> String {
+    if tool.contains('/') {
+        return tool.to_string();
+    }
+    Command::new("sh")
+        .arg("-c")
+        .arg(format!("command -v {tool}"))
+        .output()
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .filter(|p| !p.is_empty())
+        .unwrap_or_else(|| tool.to_string())
+}
+
+/// CPU architecture a binary was built for ("arm64", "x86_64", ...), via
+/// `file`. On Apple silicon an x86_64 tool runs under Rosetta emulation and
+/// would be handicapped in a benchmark, so the harness reports and checks it.
+fn binary_arch(path: &str) -> Option<String> {
+    let out = Command::new("file").arg("-b").arg("-L").arg(path).output().ok()?;
+    let desc = String::from_utf8_lossy(&out.stdout).to_string();
+    ["arm64", "aarch64", "x86_64", "x86-64"]
+        .iter()
+        .find(|a| desc.contains(*a))
+        .map(|a| match *a { "aarch64" => "arm64", "x86-64" => "x86_64", other => other }.to_string())
+}
+
+fn host_arch() -> &'static str {
+    match std::env::consts::ARCH {
+        "aarch64" => "arm64",
+        other => other,
+    }
+}
+
 fn find_tool(candidates: &[&str]) -> Option<String> {
     candidates
         .iter()
@@ -60,7 +94,15 @@ fn parse_args() -> Opts {
         // Prefer GNU grep (installed as `ggrep` by Homebrew on macOS).
         grep: find_tool(&["ggrep", "/opt/homebrew/bin/ggrep", "/usr/local/bin/ggrep", "/usr/bin/grep", "grep"])
             .unwrap_or_else(|| "grep".into()),
-        rg: find_tool(&["rg", "/opt/homebrew/bin/rg", "/usr/local/bin/rg"]).unwrap_or_else(|| "rg".into()),
+        // Prefer native builds (cargo, Apple-silicon Homebrew) over /usr/local,
+        // which on Apple silicon is often an Intel build running under Rosetta.
+        rg: find_tool(&[
+            &format!("{}/.cargo/bin/rg", std::env::var("HOME").unwrap_or_default()),
+            "/opt/homebrew/bin/rg",
+            "rg",
+            "/usr/local/bin/rg",
+        ])
+        .unwrap_or_else(|| "rg".into()),
         out: PathBuf::from("results"),
     };
     let mut i = 1;
@@ -160,6 +202,18 @@ fn main() {
 
     let grep_ver = Command::new(&o.grep).arg("--version").output().map(|o| String::from_utf8_lossy(&o.stdout).lines().next().unwrap_or("").to_string()).unwrap_or_default();
     let rg_ver = Command::new(&o.rg).arg("--version").output().map(|o| String::from_utf8_lossy(&o.stdout).lines().next().unwrap_or("").to_string()).unwrap_or_default();
+    let describe = |tool: &str, ver: &str| -> String {
+        let path = resolve(tool);
+        let arch = binary_arch(&path).unwrap_or_else(|| "unknown arch".into());
+        if arch != host_arch() && arch != "unknown arch" {
+            eprintln!("WARNING: {path} is built for {arch} but this machine is {}; it will run emulated and the comparison is unfair.", host_arch());
+        }
+        let home = std::env::var("HOME").unwrap_or_default();
+        let shown = if !home.is_empty() && path.starts_with(&home) { path.replacen(&home, "~", 1) } else { path.clone() };
+        format!("{ver} ({shown}, {arch})")
+    };
+    let grep_ver = describe(&o.grep, &grep_ver);
+    let rg_ver = describe(&o.rg, &rg_ver);
 
     let machine = Command::new("sysctl").args(["-n", "machdep.cpu.brand_string"]).output().ok()
         .filter(|o| o.status.success())
